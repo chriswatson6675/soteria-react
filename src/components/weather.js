@@ -1,86 +1,133 @@
 import React, { useState, useEffect } from 'react';
 
-// Weather code descriptions (from your HTML)
-  const DESCS = {
-    0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast',
-    45: 'Foggy', 48: 'Foggy', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
-    61: 'Light rain', 63: 'Rain', 65: 'Heavy rain',
-    71: 'Light snow', 73: 'Snow', 75: 'Heavy snow',
-    80: 'Light showers', 81: 'Showers', 82: 'Heavy showers',
-    95: 'Thunderstorm', 96: 'Thunderstorm', 99: 'Thunderstorm'
-  };
+const WMO_CODES = {
+  0:  { label: 'Clear sky',           icon: '☀️'  },
+  1:  { label: 'Mainly clear',        icon: '🌤️' },
+  2:  { label: 'Partly cloudy',       icon: '⛅'  },
+  3:  { label: 'Overcast',            icon: '☁️'  },
+  45: { label: 'Fog',                 icon: '🌫️' },
+  48: { label: 'Icy fog',             icon: '🌫️' },
+  51: { label: 'Light drizzle',       icon: '🌦️' },
+  53: { label: 'Drizzle',             icon: '🌦️' },
+  55: { label: 'Heavy drizzle',       icon: '🌧️' },
+  61: { label: 'Light rain',          icon: '🌧️' },
+  63: { label: 'Rain',                icon: '🌧️' },
+  65: { label: 'Heavy rain',          icon: '🌧️' },
+  71: { label: 'Light snow',          icon: '🌨️' },
+  73: { label: 'Snow',                icon: '❄️'  },
+  75: { label: 'Heavy snow',          icon: '❄️'  },
+  80: { label: 'Rain showers',        icon: '🌦️' },
+  81: { label: 'Heavy showers',       icon: '⛈️'  },
+  95: { label: 'Thunderstorm',        icon: '⛈️'  },
+  99: { label: 'Thunderstorm + hail', icon: '⛈️'  },
+};
 
-  const ICONS = {
-    0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️', 45: '🌫️', 48: '🌫️',
-    51: '🌦️', 53: '🌦️', 55: '🌧️', 61: '🌧️', 63: '🌧️', 65: '🌧️',
-    71: '🌨️', 73: '❄️', 75: '❄️', 80: '🌦️', 81: '🌧️', 82: '⛈️',
-    95: '⛈️', 96: '⛈️', 99: '⛈️'
-  };
+function weatherInfo(code) {
+  return WMO_CODES[code] ?? { label: 'Unknown', icon: '🌡️' };
+}
 
-function Weather(props) {
-  // State variables
-  const [temperature, setTemperature] = useState(null);
-  const [description, setDescription] = useState('Loading...');
-  const [icon, setIcon] = useState('⏳');
-  const [humidity, setHumidity] = useState(null);
-  const [wind, setWind] = useState(null);
+function buildDays(daily) {
+  return daily.time.map((time, i) => ({
+    time,
+    code:  daily.weather_code[i],
+    max:   daily.temperature_2m_max[i],
+    min:   daily.temperature_2m_min[i],
+    rain:  daily.precipitation_probability_max[i],
+    uv:    daily.uv_index_max[i],
+    wind:  daily.wind_speed_10m_max[i],
+  }));
+}
 
-  const location = props.location;
+export default function Weather({ location, onViewForecast }) {
+  const [current, setCurrent] = useState(null);
+  const [daily,   setDaily]   = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState(null);
 
-  
-  // Effect: Fetch weather when location changes
   useEffect(() => {
-    if (!location || !location.lat || !location.lng) {
-      setDescription('No location');
-      return;
-    }
+    if (!location) return;
 
-    // Reset to loading state
-    setDescription('Loading...');
-    setIcon('⏳');
-    setTemperature(null);
+    setLoading(true);
+    setError(null);
 
-    // Build API URL
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${location.lat}&longitude=${location.lng}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto`;
+    const controller = new AbortController();
 
-    // Fetch the data
-    fetch(url)
-      .then((response) => response.json())
-      .then((data) => {
-        const current = data.current;
-        const code = current.weather_code;
+    const url =
+      `https://api.open-meteo.com/v1/forecast` +
+      `?latitude=${location.lat}&longitude=${location.lng}` +
+      `&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,` +
+      `precipitation_probability_max,uv_index_max,wind_speed_10m_max` +
+      `&wind_speed_unit=mph&temperature_unit=celsius&timezone=auto`;
 
-        // Update state with fetched data
-        setTemperature(Math.round(current.temperature_2m));
-        setDescription(DESCS[code] || 'Variable');
-        setIcon(ICONS[code] || '⛅');
-        setHumidity(current.relative_humidity_2m);
-        setWind(Math.round(current.wind_speed_10m));
+    fetch(url, { signal: controller.signal })
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
       })
-      .catch((error) => {
-        console.error('Weather fetch error:', error);
-        setDescription('Weather unavailable');
-        setIcon('⚠️');
+      .then(data => {
+        setCurrent(data.current);
+        setDaily(data.daily);
+        setLoading(false);
+      })
+      .catch(err => {
+        if (err.name !== 'AbortError') {
+          setError(err.message);
+          setLoading(false);
+        }
       });
-  }, [location]); // Run this effect when location changes
+
+    return () => controller.abort();
+  }, [location]);
+
+  if (loading) {
+    return (
+      <div className="weather-card weather-card--loading">
+        <p>Fetching weather…</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="weather-card weather-card--error">
+        <p>Could not load weather: {error}</p>
+      </div>
+    );
+  }
+
+  const { label, icon } = weatherInfo(current.weather_code);
+  const rainChance = daily.precipitation_probability_max[0];
 
   return (
     <div className="weather-card">
-      <h2>Weather</h2>
-      {location ? (
-        <>
-          <p><strong>{location.name}</strong></p>
-          <p style={{ fontSize: '32px' }}>{icon}</p>
-          <p>Temperature: {temperature}°C</p>
-          <p>{description}</p>
-          {humidity !== null && <p>Humidity: {humidity}%</p>}
-          {wind !== null && <p>Wind: {wind} km/h</p>}
-        </>
-      ) : (
-        <p>No location provided</p>
-      )}
+      <div className="weather-location">{location.name}</div>
+
+      <div className="weather-main">
+        <span className="weather-icon">{icon}</span>
+        <span className="weather-temp">
+          {Math.round(current.temperature_2m)}°C
+        </span>
+      </div>
+
+      <div className="weather-condition">{label}</div>
+
+      <div className="weather-feels-like">
+        Feels like {Math.round(current.apparent_temperature)}°C
+      </div>
+
+      <div className="weather-summary">
+        <span>💨 {Math.round(current.wind_speed_10m)} mph</span>
+        <span>💧 {current.relative_humidity_2m}%</span>
+        <span>🌧 {rainChance}%</span>
+      </div>
+
+      <button
+        className="forecast-btn"
+        onClick={() => onViewForecast(buildDays(daily))}
+      >
+        View 7-day forecast
+      </button>
     </div>
   );
 }
-
-export default Weather;

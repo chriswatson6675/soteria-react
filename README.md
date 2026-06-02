@@ -1,70 +1,46 @@
-# Getting Started with Create React App
+# Soteria — Travel Companion (React rebuild)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A mobile-first travel companion app being rebuilt in React stage by stage,
+ported from a working standalone HTML app (`holiday_travel_app.html`).
 
-## Available Scripts
+## What we're building
 
-In the project directory, you can run:
+Five tabs, each a self-contained React component:
 
-### `npm start`
+| Tab | Feature | API / Library |
+|---|---|---|
+| Weather | Current conditions + forecast | Open-Meteo (free, no key) |
+| Map | Interactive map | Leaflet + react-leaflet |
+| Documents | Trip docs / notes | localStorage |
+| Contacts | Emergency contacts | localStorage |
+| Currency | Live exchange rates | Open-Meteo / exchangerate.host |
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Why rebuild in React?
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+The HTML version works but is one giant file — hard to extend and a poor
+learning surface. The React version teaches component isolation, state
+management, and API integration one piece at a time.
 
-### `npm test`
+## Build stages
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+- **Stage 1 (current)** — App shell with tab navigation, no real components yet
+- **Stage 2** — Weather component (Open-Meteo API, useState + useEffect)
+- **Stage 3** — Map component (Leaflet, dynamic imports)
+- **Stage 4** — Documents & Contacts (localStorage persistence)
+- **Stage 5** — Currency converter (live rates)
 
-### `npm run build`
+## Folder structure
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```
+src/
+  index.js          React entry point — mounts <App> into the DOM
+  index.css         Global reset + design tokens (dark theme)
+  App.js            Root component — owns tab state, renders nav + active tab
+  components/       One file per feature component (added per stage)
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Running locally
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```bash
+npm start   # http://localhost:3000
+```

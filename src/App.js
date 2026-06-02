@@ -1,40 +1,104 @@
-import './App.css';
-import { useState } from 'react';
-import Weather from './components/weather';
-import Map from './components/map';
-import LocationDetector from './components/LocationDetector';
+import React, { useState, useEffect } from 'react';
+import './index.css';
+import Weather from './components/Weather';
+import ForecastModal from './components/ForecastModal';
+import Map from './components/Map';
+
+const TABS = [
+  { id: 'weather',   label: 'Weather'   },
+  { id: 'map',       label: 'Map'       },
+  { id: 'documents', label: 'Documents' },
+  { id: 'contacts',  label: 'Contacts'  },
+  { id: 'currency',  label: 'Currency'  },
+];
+
+const DEFAULT_LOCATION = { lat: 53.3236, lng: -3.8262, name: 'Llandudno' };
 
 function App() {
-  const [location, setLocation] = useState({ 
-  name: 'Llandudno', 
-  lat: 53.3193, 
-  lng: -3.8301 
-});
-  
-  const changeLocation = (name, lat, lng) => {
-    setLocation({ name, lat, lng });
-  };
-  
+  const [activeTab,    setActiveTab]    = useState('weather');
+  const [location,     setLocation]     = useState(null);
+  const [gpsError,     setGpsError]     = useState(null);
+  const [forecastOpen, setForecastOpen] = useState(false);
+  const [forecastDays, setForecastDays] = useState([]);
+
+  useEffect(() => {
+    if (!navigator.geolocation) {
+      setGpsError('Geolocation is not supported by this browser.');
+      setLocation(DEFAULT_LOCATION);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocation({
+          lat:  pos.coords.latitude,
+          lng:  pos.coords.longitude,
+          name: 'Your location',
+        });
+      },
+      (err) => {
+        setGpsError(err.message);
+        setLocation(DEFAULT_LOCATION);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    );
+  }, []);
+
+  function handleViewForecast(days) {
+    setForecastDays(days);
+    setForecastOpen(true);
+  }
+
   return (
-    <div className="App">
-      <div className="weather-container">
-        <Weather location={location} />
-        <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem' }}>
-          <button onClick={() => changeLocation('Venice', 45.4408, 12.3155)}>
-            Venice
+    <div className="app">
+      <header className="app-header">
+        <h1>Soteria</h1>
+        <p className="app-subtitle">Your travel companion</p>
+      </header>
+
+      <nav className="tab-bar">
+        {TABS.map(tab => (
+          <button
+            key={tab.id}
+            className={`tab-btn${activeTab === tab.id ? ' tab-btn--active' : ''}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            {tab.label}
           </button>
-          <button onClick={() => changeLocation('Rome', 41.9028, 12.4964)}>
-            Rome
-          </button>
-          <button onClick={() => changeLocation('Paris', 48.8566, 2.3522)}>
-            Paris
-          </button>
-        </div>
-        <LocationDetector setLocation={setLocation} />
-      </div>
-      <div className="map-container">
-        <Map location={location} />
-      </div>
+        ))}
+      </nav>
+
+      <main className="tab-content">
+        {activeTab === 'weather' && (
+          <Weather location={location} onViewForecast={handleViewForecast} />
+        )}
+        {activeTab === 'map' && (
+          <>
+            {gpsError && (
+              <p className="gps-banner">
+                GPS unavailable — showing Cardiff as fallback
+              </p>
+            )}
+            {location
+              ? <Map location={location} />
+              : <p className="placeholder">Detecting your location…</p>
+            }
+          </>
+        )}
+        {activeTab !== 'weather' && activeTab !== 'map' && (
+          <p className="placeholder">
+            {TABS.find(t => t.id === activeTab)?.label} — coming soon
+          </p>
+        )}
+      </main>
+
+      {forecastOpen && (
+        <ForecastModal
+          days={forecastDays}
+          location={location}
+          onClose={() => setForecastOpen(false)}
+        />
+      )}
     </div>
   );
 }
